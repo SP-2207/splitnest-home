@@ -1,0 +1,21 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isInviteSpace(spaceId) {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider == 'anonymous'
+        && spaceId.matches('^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89aAbB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$');
+    }
+
+    match /spaces/{spaceId} {
+      allow get, create, update, delete: if isInviteSpace(spaceId);
+      allow list: if false;
+
+      match /{collectionName}/{documentId} {
+        allow read, write: if isInviteSpace(spaceId)
+          && collectionName in ['members', 'expenses', 'settlements'];
+      }
+    }
+  }
+}
